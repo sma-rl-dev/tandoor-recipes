@@ -2,6 +2,27 @@
 set -euo pipefail
 
 IMAGE_NAME="${IMAGE_TAG:-tester-env-tandoor-recipes:dev}"
+# Browser-origin host for ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS. The runner
+# browser reaches the app through TESTER_ENV_BROWSER_ORIGIN (bridge gateway),
+# while local verify keeps using localhost. Public launcher runs own origins
+# via their overlay and are left untouched.
+resolve_origin_settings() {
+  if [[ -n "${TESTER_ENV_PUBLIC_ORIGIN:-}" ]]; then
+    return 0
+  fi
+  local origin="${TESTER_ENV_BROWSER_ORIGIN:-http://localhost:${PORT}}"
+  local host="${origin#*://}"
+  host="${host%%/*}"
+  host="${host%%:*}"
+  local defaults="localhost,127.0.0.1,host.docker.internal"
+  case "${host}" in
+    ""|localhost|127.0.0.1|host.docker.internal) ;;
+    *) defaults="${defaults},${host}" ;;
+  esac
+  export ALLOWED_HOSTS="${ALLOWED_HOSTS:-${defaults}}"
+  export CSRF_TRUSTED_ORIGINS="${CSRF_TRUSTED_ORIGINS:-${origin}}"
+}
+
 RUN_SUFFIX="${RUN_ID:+-${RUN_ID}}"
 PROJECT="tester-env-tandoor-recipes${RUN_SUFFIX}"
 PORT="${PORT:-9085}"
@@ -31,8 +52,9 @@ compose() {
 }
 
 deploy() {
+  resolve_origin_settings
   echo "==> Building editable source as $IMAGE_NAME"
-  compose up --build --detach
+  compose --file "$SCRIPT_DIR/docker-compose.tester-env.origin.yml" up --build --detach
   echo "==> Waiting for http://localhost:$PORT/"
   for _ in {1..90}; do
     if curl --fail --silent --output /dev/null "http://localhost:$PORT/"; then

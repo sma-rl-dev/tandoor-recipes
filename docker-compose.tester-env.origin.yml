@@ -1,0 +1,9 @@
+# Browser-origin overlay: keep the historical localhost defaults in the main
+# overlay while letting the runner's bridge-gateway origin reach Django.
+# Values are exported by tester-env from TESTER_ENV_BROWSER_ORIGIN; the public
+# launcher patch exports the same variables for tunnel runs.
+services:
+  web:
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,host.docker.internal}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
