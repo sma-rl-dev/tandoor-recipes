@@ -4,6 +4,7 @@
   "requirements": {
     "admin-household": {"status": "present", "evidence": "admin/adminadmin is active in Harbor Kitchen Household."},
     "recipe-list": {"status": "present", "evidence": "Harbor Kitchen has five named recipes with fixed descriptions, tags, servings, working times, and timestamps."},
-    "cookbook-membership": {"status": "present", "evidence": "Weeknight Favorites contains Lemon Herb Salmon, Smoky Chickpea Stew, and Garden Vegetable Pasta."}
+    "cookbook-membership": {"status": "present", "evidence": "Weeknight Favorites contains Lemon Herb Salmon, Smoky Chickpea Stew, and Garden Vegetable Pasta."},
+    "step-ingredient-rows": {"status": "present", "evidence": "Garden Vegetable Pasta step 'Prepare and cook' has three ingredient rows (pasta, zucchini, cherry tomatoes) with orders 0,1,2; salt and pinch are not seeded."}
   }
 }

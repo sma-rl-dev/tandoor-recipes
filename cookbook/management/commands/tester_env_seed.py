@@ -11,12 +11,15 @@ from cookbook.models import Food, Household, Ingredient, Keyword, Recipe, Recipe
 SPACE_NAME = 'Harbor Kitchen'
 HOUSEHOLD_NAME = 'Harbor Kitchen Household'
 BOOK_NAME = 'Weeknight Favorites'
+# Ingredient rows are (food name, amount) in display order; their index becomes Ingredient.order
+# so the step editor's row order survives a save/reload. Garden Vegetable Pasta keeps three rows:
+# a single row would hide a dropped client-side re-sort because a new order=0 row still sorts last.
 RECIPES = (
-    ('Lemon Herb Salmon', 'A bright sheet-pan supper with lemon, dill, and roasted potatoes.', 2, 35, '2024-01-15T18:00:00+00:00', 'Seafood', 'salmon'),
-    ('Smoky Chickpea Stew', 'A hearty pantry stew with tomatoes, spinach, and smoked paprika.', 4, 40, '2024-02-12T18:00:00+00:00', 'Vegetarian', 'chickpeas'),
-    ('Garden Vegetable Pasta', 'Weeknight pasta with zucchini, cherry tomatoes, and basil.', 4, 25, '2024-03-08T18:00:00+00:00', 'Weeknight', 'pasta'),
-    ('Blueberry Oat Muffins', 'Make-ahead breakfast muffins with oats and blueberries.', 12, 30, '2024-04-20T09:00:00+00:00', 'Baking', 'blueberries'),
-    ('Tomato Basil Soup', 'A simple blended soup finished with fresh basil.', 4, 45, '2024-05-05T12:00:00+00:00', 'Vegetarian', 'tomatoes'),
+    ('Lemon Herb Salmon', 'A bright sheet-pan supper with lemon, dill, and roasted potatoes.', 2, 35, '2024-01-15T18:00:00+00:00', 'Seafood', (('salmon', 1),)),
+    ('Smoky Chickpea Stew', 'A hearty pantry stew with tomatoes, spinach, and smoked paprika.', 4, 40, '2024-02-12T18:00:00+00:00', 'Vegetarian', (('chickpeas', 1),)),
+    ('Garden Vegetable Pasta', 'Weeknight pasta with zucchini, cherry tomatoes, and basil.', 4, 25, '2024-03-08T18:00:00+00:00', 'Weeknight', (('pasta', 2), ('zucchini', 1), ('cherry tomatoes', 1))),
+    ('Blueberry Oat Muffins', 'Make-ahead breakfast muffins with oats and blueberries.', 12, 30, '2024-04-20T09:00:00+00:00', 'Baking', (('blueberries', 1),)),
+    ('Tomato Basil Soup', 'A simple blended soup finished with fresh basil.', 4, 45, '2024-05-05T12:00:00+00:00', 'Vegetarian', (('tomatoes', 1),)),
 )
 
 
@@ -38,12 +41,13 @@ class Command(BaseCommand):
             unit = Unit.objects.create(name='cup', plural_name='cups', space=space)
             cookbook = RecipeBook.objects.create(name=BOOK_NAME, description='Reliable dinners for busy evenings.', created_by=user, space=space)
             recipes = []
-            for index, (name, description, servings, working_time, created_at, tag, ingredient_name) in enumerate(RECIPES):
+            for index, (name, description, servings, working_time, created_at, tag, ingredient_rows) in enumerate(RECIPES):
                 keyword, _ = Keyword.objects.get_or_create(name=tag, space=space)
-                food = Food.add_root(name=ingredient_name, plural_name=ingredient_name, space=space)
-                ingredient = Ingredient.objects.create(food=food, unit=unit, amount=1, space=space)
                 step = Step.objects.create(name='Prepare and cook', instruction='Prepare the ingredients, cook until tender, and serve warm.', order=1, time=working_time, space=space)
-                step.ingredients.add(ingredient)
+                for order, (food_name, amount) in enumerate(ingredient_rows):
+                    food = Food.add_root(name=food_name, plural_name=food_name, space=space)
+                    ingredient = Ingredient.objects.create(food=food, unit=unit, amount=amount, order=order, space=space)
+                    step.ingredients.add(ingredient)
                 recipe = Recipe.objects.create(name=name, description=description, servings=servings, working_time=working_time, created_by=user, space=space)
                 recipe.keywords.add(keyword)
                 recipe.steps.add(step)
